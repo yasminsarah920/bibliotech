@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../database/conexao.php';
@@ -5,12 +6,16 @@ require_once __DIR__ . '/../../database/conexao.php';
 exigirPerfil(['admin', 'professor']);
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+
 $usuario = [
     'nome' => '',
     'email' => '',
     'tipo' => 'aluno',
     'status' => 'ativo'
 ];
+
+$mensagem = '';
+$erro = false;
 
 if ($id) {
     $stmt = $pdo->prepare('SELECT * FROM usuarios WHERE id = :id');
@@ -25,17 +30,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = $_POST['status'] ?? 'ativo';
     $senha = $_POST['senha'] ?? '';
 
-    if ($id) {
-        // TODO: validar dados e atualizar usuário.
-        // Dica: use UPDATE e prepared statement.
-        $mensagem = 'Modo edição inicializado. Implemente o UPDATE nesta aula.';
+    // Atualiza os dados exibidos no formulário
+    $usuario['nome'] = $nome;
+    $usuario['email'] = $email;
+    $usuario['tipo'] = $tipo;
+    $usuario['status'] = $status;
+
+    // Validação dos campos obrigatórios
+    if (empty($nome) || empty($email) || empty($senha)) {
+        $mensagem = 'Preencha todos os campos obrigatórios.';
+        $erro = true;
+
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $mensagem = 'Informe um endereço de e-mail válido.';
+        $erro = true;
+
     } else {
-        // TODO: validar dados e inserir usuário.
-        // Dica: use password_hash() para a senha.
-        $mensagem = 'Modo cadastro inicializado. Implemente o INSERT nesta aula.';
+        // Verifica se o e-mail já está cadastrado
+        $stmt = $pdo->prepare(
+            'SELECT id FROM usuarios WHERE email = :email'
+        );
+
+        $stmt->execute(['email' => $email]);
+
+        if ($stmt->fetch()) {
+            $mensagem = 'Este e-mail já está cadastrado.';
+            $erro = true;
+
+        } else {
+            // Protege a senha
+            $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
+
+            try {
+                // Insere o novo usuário
+                $stmt = $pdo->prepare(
+                    'INSERT INTO usuarios
+                    (nome, email, senha, tipo, status)
+                    VALUES
+                    (:nome, :email, :senha, :tipo, :status)'
+                );
+
+                $stmt->execute([
+                    'nome' => $nome,
+                    'email' => $email,
+                    'senha' => $senhaHash,
+                    'tipo' => $tipo,
+                    'status' => $status
+                ]);
+
+                $mensagem = 'Usuário cadastrado com sucesso!';
+
+                // Limpa o formulário após o cadastro
+                $usuario = [
+                    'nome' => '',
+                    'email' => '',
+                    'tipo' => 'aluno',
+                    'status' => 'ativo'
+                ];
+
+            } catch (PDOException $e) {
+                $mensagem = 'Erro ao cadastrar usuário. Tente novamente.';
+                $erro = true;
+            }
+        }
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -45,25 +106,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="../../assets/css/style.css">
 </head>
 <body>
+
 <?php require_once __DIR__ . '/../../includes/header.php'; ?>
 
 <main class="container">
     <div class="card">
+
         <h1><?= $id ? 'Editar usuário' : 'Novo usuário' ?></h1>
 
         <?php if (!empty($mensagem)): ?>
-            <div class="alert"><?= htmlspecialchars($mensagem) ?></div>
+            <div class="alert">
+                <?= htmlspecialchars($mensagem) ?>
+            </div>
         <?php endif; ?>
 
         <form method="post">
+
             <label>Nome</label>
-            <input type="text" name="nome" value="<?= htmlspecialchars($usuario['nome']) ?>" required>
+            <input
+                type="text"
+                name="nome"
+                value="<?= htmlspecialchars($usuario['nome']) ?>"
+                required
+            >
 
             <label>E-mail</label>
-            <input type="email" name="email" value="<?= htmlspecialchars($usuario['email']) ?>" required>
+            <input
+                type="email"
+                name="email"
+                value="<?= htmlspecialchars($usuario['email']) ?>"
+                required
+            >
 
-            <label>Senha <?= $id ? '(deixe vazia para não alterar)' : '' ?></label>
-            <input type="password" name="senha" <?= $id ? '' : 'required' ?>>
+            <label>Senha</label>
+            <input
+                type="password"
+                name="senha"
+                required
+            >
 
             <label>Tipo</label>
             <select name="tipo">
@@ -79,8 +159,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </select>
 
             <button type="submit">Salvar</button>
+
         </form>
     </div>
 </main>
+
 </body>
 </html>
