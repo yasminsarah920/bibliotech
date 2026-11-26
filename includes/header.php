@@ -9,14 +9,53 @@ if (session_status() === PHP_SESSION_NONE) {
     <nav>
         <a href="../dashboard/index.php">Dashboard</a>
 
-        <?php if (in_array($_SESSION['tipo'] ?? '', ['admin', 'professor'], true)): ?>
+      
+<?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$tipo = $_SESSION['tipo'] ?? '';
+
+?>
+
+<header class="topbar">
+
+    <a class="brand" href="../dashboard/index.php">
+        📚 BiblioTech
+    </a>
+
+    <nav>
+
+        <?php if ($tipo === 'admin'): ?>
+
+            <a href="../dashboard/index.php">Dashboard</a>
             <a href="../usuarios/index.php">Usuários</a>
             <a href="../livros/index.php">Livros</a>
             <a href="../emprestimos/index.php">Empréstimos</a>
-        <?php else: ?>
+
+        <?php elseif ($tipo === 'professor'): ?>
+
+            <a href="../dashboard/index.php">Dashboard</a>
+            <a href="../usuarios/index.php">Alunos</a>
             <a href="../livros/index.php">Livros</a>
+            <a href="../emprestimos/index.php">Empréstimos</a>
+
+        <?php elseif ($tipo === 'aluno'): ?>
+
+            <a href="../dashboard/index.php">Dashboard</a>
+            <a href="../livros/index.php">Consultar livros</a>
             <a href="../emprestimos/meus.php">Meus empréstimos</a>
+
         <?php endif; ?>
+
+        <a href="../../logout.php">Sair</a>
+
+    </nav>
+
+</header>
+
 
         <a href="../../logout.php">Sair</a>
     </nav>
