@@ -17,7 +17,7 @@ function exigirLogin(): void
 }
 
 /**
- * Verifica se o usuário possui um dos perfis permitidos.
+ * Verifica se o perfil está autorizado.
  */
 function exigirPerfil(array $perfis): void
 {
@@ -32,7 +32,7 @@ function exigirPerfil(array $perfis): void
 }
 
 /**
- * Verifica se o usuário é administrador.
+ * Somente administrador.
  */
 function exigirAdmin(): void
 {
@@ -40,7 +40,7 @@ function exigirAdmin(): void
 }
 
 /**
- * Verifica se é administrador ou professor.
+ * Administrador ou professor.
  */
 function exigirEquipe(): void
 {
@@ -48,9 +48,45 @@ function exigirEquipe(): void
 }
 
 /**
- * Verifica se é aluno.
+ * Somente aluno.
  */
 function exigirAluno(): void
 {
     exigirPerfil(['aluno']);
+}
+
+/**
+ * Verifica se o usuário pode cadastrar determinado perfil.
+ */
+function podeCadastrarPerfil(string $perfil): bool
+{
+    $tipo = $_SESSION['tipo'] ?? '';
+
+    if ($tipo === 'admin') {
+        return in_array($perfil, ['admin', 'professor', 'aluno'], true);
+    }
+
+    if ($tipo === 'professor') {
+        return $perfil === 'aluno';
+    }
+
+    return false;
+}
+
+/**
+ * Verifica se o usuário pode editar determinado perfil.
+ */
+function podeEditarPerfil(string $perfil): bool
+{
+    $tipo = $_SESSION['tipo'] ?? '';
+
+    if ($tipo === 'admin') {
+        return in_array($perfil, ['admin', 'professor', 'aluno'], true);
+    }
+
+    if ($tipo === 'professor') {
+        return $perfil === 'aluno';
+    }
+
+    return false;
 }
